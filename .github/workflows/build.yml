@@ -1,0 +1,52 @@
+name: Build TapWake APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract source zip if present
+        run: |
+          if [ -f TapWake-Source.zip ] && [ ! -f pubspec.yaml ]; then
+            unzip -o TapWake-Source.zip
+          fi
+          ls -la
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test
+
+      - name: Build release APK (arm64 only)
+        run: flutter build apk --release --target-platform android-arm64 --split-per-abi
+
+      - name: Show APK
+        run: ls -lh build/app/outputs/flutter-apk/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tapwake-arm64-apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
